@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>施工派工與行程管理系統</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+    .container { max-width: 650px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    h2, h3 { text-align: center; color: #333; }
+    .user-info { display: flex; justify-content: space-between; align-items: center; background: #e9ecef; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; }
+    form { margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
+    label { font-weight: bold; font-size: 14px; margin-bottom: -5px; }
+    input, select, button, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    textarea { resize: vertical; min-height: 80px; }
+    button { background-color: #007bff; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #0056b3; }
+    .logout-btn { background-color: #dc3545; padding: 6px 12px; font-size: 12px; }
+    .logout-btn:hover { background-color: #c82333; }
+    .delete-btn { background-color: #ff4d4f; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    ul { list-style-type: none; padding: 0; }
+    li { padding: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: flex-start; background: #fafafa; margin-bottom: 8px; border-radius: 6px; }
+    .completed { text-decoration: line-through; color: #888; }
+    .task-info { flex-grow: 1; padding-right: 15px; }
+    .badge { display: inline-block; background: #007bff; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; }
+    .badge-time { background: #17a2b8; }
+    .badge-day { background: #28a745; }
+    .status-tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; margin-left: 5px; }
+    .status-done { background: #d4edda; color: #155724; }
+    .status-wait { background: #fff3cd; color: #856404; }
+    .task-img-preview { margin-top: 10px; max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #ddd; cursor: pointer; }
+    .hidden { display: none !important; }
+    /* 圖片放大檢視 Modal */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+    .modal img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>施工派工管理系統</h2>
+    
+    <!-- 登入區塊 -->
+    <div id="loginSection">
+      <form id="loginForm">
+        <label for="username">帳號</label>
+        <input type="text" id="username" placeholder="管理員:12345678 / 員工:23456" required>
+        
+        <label for="password">密碼</label>
+        <input type="password" id="password" placeholder="請輸入密碼" required>
+        
+        <button type="submit">登入系統</button>
+      </form>
+    </div>
+
+    <!-- 主介面區塊 -->
+    <div id="mainSection" class="hidden">
+      <div class="user-info">
+        <div>目前身分：<strong id="roleLabel"></strong> (<span id="userLabel"></span>)</div>
+        <button class="logout-btn" onclick="handleLogout()">登出</button>
+      </div>
+
+      <!-- 管理員新增行程表單 -->
+      <form id="taskForm" class="hidden">
+        <label for="itemSelect">選項項目</label>
+        <select id="itemSelect" name="itemSelect">
+          <option value="選項 1">選項 1</option>
+          <option value="選項 2">選項 2</option>
+          <option value="選項 3">選項 3</option>
+          <option value="選項 4">選項 4</option>
+          <option value="選項 5">選項 5</option>
+        </select>
+
+        <label for="dayOfWeek">派工星期</label>
+        <select id="dayOfWeek" name="dayOfWeek">
+          <option value="星期一">星期一</option>
+          <option value="星期二">星期二</option>
+          <option value="星期三">星期三</option>
+          <option value="星期四">星期四</option>
+          <option value="星期五">星期五</option>
+          <option value="星期六">星期六</option>
+        </select>
+
+        <label for="deadline">施工時間</label>
+        <select id="deadline" name="deadline">
+          <option value="00:00">00:00</option>
+          <option value="00:10">00:10</option>
+          <option value="00:20">00:20</option>
+          <option value="00:30">00:30</option>
+          <option value="00:40">00:40</option>
+          <option value="00:50">00:50</option>
+          <option value="08:00">08:00</option>
+          <option value="08:10">08:10</option>
+          <option value="08:20">08:20</option>
+          <option value="08:30">08:30</option>
+          <option value="08:40">08:40</option>
+          <option value="08:50">08:50</option>
+          <option value="09:00">09:00</option>
+          <option value="09:10">09:10</option>
+          <option value="09:20">09:20</option>
+          <option value="09:30">09:30</option>
+          <option value="09:40">09:40</option>
+          <option value="09:50">09:50</option>
+          <option value="10:00">10:00</option>
+          <option value="10:10">10:10</option>
+          <option value="10:20">10:20</option>
+          <option value="10:30">10:30</option>
+          <option value="10:40">10:40</option>
+          <option value="10:50">10:50</option>
+          <option value="13:00">13:00</option>
+          <option value="13:10">13:10</option>
+          <option value="13:20">13:20</option>
+          <option value="13:30">13:30</option>
+          <option value="13:40">13:40</option>
+          <option value="13:50">13:50</option>
+          <option value="14:00">14:00</option>
+          <option value="14:10">14:10</option>
+          <option value="14:20">14:20</option>
+          <option value="14:30">14:30</option>
+          <option value="14:40">14:40</option>
+          <option value="14:50">14:50</option>
+          <option value="15:00">15:00</option>
+          <option value="15:10">15:10</option>
+          <option value="15:20">15:20</option>
+          <option value="15:30">15:30</option>
+          <option value="15:40">15:40</option>
+          <option value="15:50">15:50</option>
+          <option value="16:00">16:00</option>
+          <option value="16:10">16:10</option>
+          <option value="16:20">16:20</option>
+          <option value="16:30">16:30</option>
+          <option value="16:40">16:40</option>
+          <option value="16:50">16:50</option>
+        </select>
+
+        <label for="title">施工內容與地點（手動輸入）</label>
+        <textarea id="title" name="title" placeholder="例如：前往A棟三樓進行設備維修..." required></textarea>
+
+        <label for="imageFile">上傳現場圖片 / 圖示（可選）</label>
+        <input type="file" id="imageFile" accept="image/*">
+
+        <button type="submit">新增派工行程</button>
+      </form>
+
+      <h3>派工行程單列表</h3>
+      <ul id="taskList"></ul>
+    </div>
+  </div>
+
+  <!-- 圖片放大彈窗 -->
+  <div id="imageModal" class="modal hidden" onclick="closeModal()">
+    <img id="modalImg" src="" alt="放大檢視">
+  </div>
+
+  <script>
+    /**
+     * @typedef {Object} Task
+     * @property {number} id
+     * @property {string} itemSelect
+     * @property {string} dayOfWeek
+     * @property {string} deadline
+     * @property {string} title
+     * @property {string} imageData
+     * @property {boolean} completed
+     */
+
+    const loginSection = document.getElementById('loginSection');
+    const mainSection = document.getElementById('mainSection');
+    const loginForm = document.getElementById('loginForm');
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+    const roleLabel = document.getElementById('roleLabel');
+    const userLabel = document.getElementById('userLabel');
+    const imageModal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImg');
+
+    let currentUserRole = '';
+
+    if (!localStorage.getItem('shared_tasks')) {
+      localStorage.setItem('shared_tasks', JSON.stringify([]));
+    }
+
+    /** @returns {Task[]} */
+    function getTasksFromStorage() {
+      return JSON.parse(localStorage.getItem('shared_tasks') || '[]');
+    }
+
+    /** @param {Task[]} tasks */
+    function saveTasksToStorage(tasks) {
+      localStorage.setItem('shared_tasks', JSON.stringify(tasks));
+    }
+
+    // 事件監聽器：登入表單
+    if (loginForm) {
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const uEl = document.getElementById('username');
+        const pEl = document.getElementById('password');
+        const u = uEl.value.trim();
+        const p = pEl.value.trim();
+
+        if (u === '12345678' && p === '12345678') {
+          currentUserRole = 'admin';
+          roleLabel.innerText = '管理員（老闆）';
+          userLabel.innerText = u;
+          taskForm.classList.remove('hidden');
+          showMain();
+        } else if (u === '23456' && p === '23456') {
+          currentUserRole = 'employee';
+          roleLabel.innerText = '員工';
+          userLabel.innerText = u;
+          taskForm.classList.add('hidden');
+          showMain();
+        } else {
+          alert('帳號或密碼錯誤！\n管理員帳密：12345678 / 12345678\n員工帳密：23456 / 23456');
+        }
+      });
+    }
+
+    // 事件監聽器：新增派工表單
+    if (taskForm) {
+      taskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const itemSelectEl = document.getElementById('itemSelect');
+        const dayOfWeekEl = document.getElementById('dayOfWeek');
+        const deadlineEl = document.getElementById('deadline');
+        const titleEl = document.getElementById('title');
+        const fileInputEl = document.getElementById('imageFile');
+
+        const itemSelect = itemSelectEl.value;
+        const dayOfWeek = dayOfWeekEl.value;
+        const deadline = deadlineEl.value;
+        const title = titleEl.value;
+        const file = fileInputEl.files ? fileInputEl.files[0] : null;
+
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            const result = evt.target ? evt.target.result : '';
+            saveNewTask(itemSelect, dayOfWeek, deadline, title, String(result));
+          };
+          reader.readAsDataURL(file);
+        } else {
+          saveNewTask(itemSelect, dayOfWeek, deadline, title, '');
+        }
+      });
+    }
+
+    function showMain() {
+      loginSection.classList.add('hidden');
+      mainSection.classList.remove('hidden');
+      renderTasks();
+    }
+
+    function handleLogout() {
+      currentUserRole = '';
+      loginSection.classList.remove('hidden');
+      mainSection.classList.add('hidden');
+      if (loginForm) {
+        loginForm.reset();
+      }
+    }
+
+    /**
+     * @param {string} itemSelect
+     * @param {string} dayOfWeek
+     * @param {string} deadline
+     * @param {string} title
+     * @param {string} imageData
+     */
+    function saveNewTask(itemSelect, dayOfWeek, deadline, title, imageData) {
+      /** @type {Task} */
+      const newTask = {
+        id: Date.now(),
+        itemSelect,
+        dayOfWeek,
+        deadline,
+        title,
+        imageData,
+        completed: false
+      };
+
+      const tasks = getTasksFromStorage();
+      tasks.unshift(newTask);
+      saveTasksToStorage(tasks);
+
+      const titleEl = document.getElementById('title');
+      const fileInputEl = document.getElementById('imageFile');
+      titleEl.value = '';
+      fileInputEl.value = '';
+
+      alert('派工成功！員工即可查看文字與圖片。');
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const tasks = getTasksFromStorage();
+      if (tasks.length === 0) {
+        taskList.innerHTML = '<li style="justify-content:center; color:#888;">目前尚無派工行程</li>';
+        return;
+      }
+
+      taskList.innerHTML = tasks.map(task => `
+        <li>
+          <div class="task-info ${task.completed ? 'completed' : ''}">
+            <div>
+              <span class="badge">${task.itemSelect || '選項 1'}</span>
+              <span class="badge badge-day">${task.dayOfWeek || ''}</span>
+              <span class="badge badge-time">${task.deadline || ''}</span>
+              <span class="status-tag ${task.completed ? 'status-done' : 'status-wait'}">
+                ${task.completed ? '已完工' : '待施工'}
+              </span>
+            </div>
+            <strong style="display:inline-block; margin-top:8px; font-size:15px; white-space: pre-wrap; line-height: 1.4;">${task.title}</strong>
+            ${task.imageData ? `<div><img src="${task.imageData}" class="task-img-preview" onclick="openModal('${task.imageData}')" title="點擊放大圖片"></div>` : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+            <label style="font-size:13px; cursor:pointer; background:#e2e8f0; padding:4px 8px; border-radius:4px;">
+              <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTaskStatus(${task.id}, this.checked)">
+              ${task.completed ? '已完成' : '標記完工'}
+            </label>
+            ${currentUserRole === 'admin' ? `<button class="delete-btn" onclick="deleteTask(${task.id})">刪除單號</button>` : ''}
+          </div>
+        </li>
+      `).join('');
+    }
+
+    /**
+     * @param {number} id
+     * @param {boolean} completed
+     */
+    function toggleTaskStatus(id, completed) {
+      let tasks = getTasksFromStorage();
+      tasks = tasks.map(t => t.id === id ? { ...t, completed } : t);
+      saveTasksToStorage(tasks);
+      renderTasks();
+    }
+
+    /** @param {number} id */
+    function deleteTask(id) {
+      if (confirm('確定要刪除這筆派工單嗎？')) {
+        let tasks = getTasksFromStorage();
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasksToStorage(tasks);
+        renderTasks();
+      }
+    }
+
+    /** @param {string} imgSrc */
+    function openModal(imgSrc) {
+      modalImg.src = imgSrc;
+      imageModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      imageModal.classList.add('hidden');
+      modalImg.src = '';
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'shared_tasks') {
+        renderTasks();
+      }
+    });
+
+    window.toggleTaskStatus = toggleTaskStatus;
+    window.deleteTask = deleteTask;
+    window.handleLogout = handleLogout;
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+  </script>
+</body>
+</html>
